@@ -262,3 +262,249 @@ db.orders.insertMany(orders);
 // db.customers.find().pretty();
 // db.products.find().pretty();
 // db.orders.find().pretty();
+
+// JAWABAN
+// 2.Tampilkan semua produk hanya menampilkan name, price, dan stock
+db.products.find({}, {name: 1, price: 1, stock: 1, _id: 0});
+
+//3. Tampilkan customer yang tinggal di kota “Jakarta”
+db.customers.find({"address.city": "Jakarta"}, {_id: 0});
+
+//4. Cari produk dengan harga lebih dari 5 juta dan kategori “Electronics”.
+db.products.find({
+  $and: [
+    {price : {$gt: 5000000}},
+    {category: "Electronics"}
+  ]
+}, {_id: 0});
+
+//5. Cari seluruh customer yang memiliki phone number lebih dari satu.
+db.customers.find({"phones.1": {$exists: true}}, {_id: 0}); //cara 1
+
+db.customers.find({$expr: {$gt: [{$size: "$phones"}, 1]}}, {_id: 0}); //cara 2
+
+//6.Cari produk yang namanya mengandung kata “lap” (case insensitive)
+db.products.find({name: {$regex: "lap", $options: "i"}}) //cara 1 make regex
+
+db.products.find({name: /lap/i}) //cara 2 make literal
+//notes: "i" == case insensitive /^lap/ (berawalan) /lap$/ (berakhiran
+
+//7. Cari semua produk yang category-nya termasuk salah satu dari: ["Electronics", "Fashion"].
+/*db.products.find({
+  $or: [
+    {category: "Electronics"},
+    {category: "Fashion"}
+  ]
+}, {_id: 0})*/
+
+db.products.find({
+  category: { $in: ["Electronics", "Fashion"]}
+}, { _id: 0 })
+
+//8. Cari order yang statusnya bukan “completed”
+db.orders.find({
+  status: {$ne: "completed"}
+}, {_id: 0, order_date: 0, "items.product_id": 0});
+
+//9. Cari produk dengan harga antara 2–10 juta
+db.products.find({
+  price: { $gte: 2000000, $lte: 10000000 }
+}, { _id: 0 })
+
+
+//10. Cari customer yang email-nya menggunakan domain Gmail ($regex)
+db.customers.find({
+  email: {$regex: "gmail\\.com$", $options:"i"}
+}, {_id: 0})
+
+//11. Tampilkan customer yang tinggal di kota “Bandung” dan kode ZIP berawalan “40”.
+db.customers.find({
+  "address.city": "Bandung", "address.zip":/^40/ 
+}, {_id: 0})
+
+//12. Cari produk yang memiliki tag “tech
+db.products.find({
+  tags : "tech"
+})
+
+//13.Cari order yang memiliki item dengan quantity > 2. (Hint: $elemMatch)
+db.orders.find({
+  items: {$elemMatch: {quantity: {$gt: 2}}}
+}, {_id: 0})
+
+//14. Buat index pada field email di collection customers
+db.customers.createIndex({email: 1}, {unique: true})
+
+//15. ampilkan seluruh index yang ada pada collection tersebu
+db.customers.getIndexes()
+
+//16. Jelaskan apa perubahan yang terjadi ketika query menggunakan email sebelum dan sesudah index gunakan .explain() untuk membandingkan. (Write short answer)
+db.customers.dropIndex("email_1")// belum ada indexing
+
+db.customers.find({ email: "alice@gmail.com" }).explain("executionStats")
+
+db.customers.createIndex({email: 1}, {unique: true})// bikin indexing
+
+db.customers.find({ email: "alice@gmail.com" }).explain("executionStats")
+
+/*Short answer:
+  Sebelum dibuat index, mongodb menggunakan COLLSCAn yang harus memeriksa seluruh 6 document dalam collection untuk menemukan 1 data yang cocok.
+  Setelah bikin index, mongodb menggunakan EXPRESS_IXSCAN yaitu index scan jadi langsung lompat melalui B-Tree dan hanya membuka 1 document yang sesuai,
+  jadi pencarian lebih efisien */
+
+//17. Hitung total jumlah order yang dilakukan setiap customer
+db.customers.aggregate([
+  {
+    $lookup: {
+      from: "orders",
+      localField: "_id",
+      foreignField: "customer_id",
+      as: "list_orders"
+    }
+  },
+
+  {
+    $project: {
+      _id: 0, name: 1, total_orders: {$size: "$list_orders"}
+    }
+  }
+])
+
+//18. Hitung total revenue (omset) dari semua order
+db.orders.aggregate([
+  {
+    $unwind: "$items"
+  },
+  {
+    $group: {
+      _id: null,
+      total_revenue: {
+        $sum: { $multiply: ["$items.price", "$items.quantity"] }
+      }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      total_revenue: 1
+    }
+  }
+])
+
+//19. Hitung total item terjual per category produk. (JOIN via $lookup required
+db.orders.aggregate([
+  {
+    $unwind: "$items"
+  },
+  {
+    $lookup: {
+      from: "products",
+      localField: "items.product_id",
+      foreignField: "_id",
+      as: "product_info"
+    }
+  },
+  {
+    $unwind: "$product_info"
+  },
+  {
+    $group: {
+      _id: "$product_info.category",
+      total_sold: { $sum: "$items.quantity" }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      category: "$_id",
+      total_sold: "$total_sold"
+    }
+  }
+])
+
+//20. Tampilkan 3 produk dengan penjualan tertinggi (best-selling products)
+db.orders.aggregate([
+  {
+    $unwind: "$items"
+  },
+
+  {
+    $lookup: {
+      from: "products",
+      localField: "items.product_id",
+      foreignField: "_id",
+      as: "product_info"
+    }
+  },
+
+  {
+    $unwind: "$product_info"
+  },
+
+  {
+    $group: {
+      _id: "$product_info.name",
+      total_sold: {$sum: "$items.quantity"}
+    }
+  },
+
+  {
+    $sort: {total_sold: -1}
+  },
+
+  {
+    $limit: 3
+  },
+
+  {
+    $project: {
+      _id: 0,
+      product_name: "$_id",
+      total_sold: "$total_sold"
+    }
+  }
+])
+
+//21.Buat pipeline untuk menunjukkan total revenue per bulan di tahun 2024 dalam format:
+//{ month: "Oct", total_revenue: 125000000 }
+db.orders.aggregate([
+  // 1. Saring hanya order yang terjadi di tahun 2024
+  {
+    $match: {
+      order_date: {
+        $gte: ISODate("2024-01-01T00:00:00Z"),
+        $lt: ISODate("2025-01-01T00:00:00Z")
+      }
+    }
+  },
+  // 2. Bongkar array items di setiap order
+  {
+    $unwind: "$items"
+  },
+  // 3. Kelompokkan berdasarkan nomor bulan (1-12) dan hitung total revenue-nya
+  {
+    $group: {
+      _id: { $month: "$order_date" },
+      month: {
+        $first: {
+          $dateToString: { format: "%b", date: "$order_date" }
+        }
+      },
+      total_revenue: {
+        $sum: { $multiply: ["$items.price", "$items.quantity"] }
+      }
+    }
+  },
+  // 4. Urutkan dari Januari (1) sampai Desember (12)
+  {
+    $sort: { _id: 1 }
+  },
+  // 5. Rapikan output sesuai format soal
+  {
+    $project: {
+      _id: 0,
+      month: "$month",
+      total_revenue: "$total_revenue"
+    }
+  }
+])
