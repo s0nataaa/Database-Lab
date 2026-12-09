@@ -468,7 +468,6 @@ db.orders.aggregate([
 //21.Buat pipeline untuk menunjukkan total revenue per bulan di tahun 2024 dalam format:
 //{ month: "Oct", total_revenue: 125000000 }
 db.orders.aggregate([
-  // 1. Saring hanya order yang terjadi di tahun 2024
   {
     $match: {
       order_date: {
@@ -477,11 +476,9 @@ db.orders.aggregate([
       }
     }
   },
-  // 2. Bongkar array items di setiap order
   {
     $unwind: "$items"
   },
-  // 3. Kelompokkan berdasarkan nomor bulan (1-12) dan hitung total revenue-nya
   {
     $group: {
       _id: { $month: "$order_date" },
@@ -495,11 +492,9 @@ db.orders.aggregate([
       }
     }
   },
-  // 4. Urutkan dari Januari (1) sampai Desember (12)
   {
     $sort: { _id: 1 }
   },
-  // 5. Rapikan output sesuai format soal
   {
     $project: {
       _id: 0,
