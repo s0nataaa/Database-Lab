@@ -1,0 +1,586 @@
+// 2.Tampilkan semua produk hanya menampilkan name, price, dan stock
+db.products.find({}, {name: 1, price: 1, stock: 1, _id: 0});
+
+[
+  { name: 'Laptop Pro 14', price: 15000000, stock: 10 },
+  { name: 'Smartphone X', price: 7000000, stock: 20 },
+  { name: 'Tablet Air', price: 4500000, stock: 15 },
+  { name: 'Wireless Headset', price: 1200000, stock: 30 },
+  { name: 'Running Shoes', price: 900000, stock: 25 },
+  { name: 'Jacket Windbreaker', price: 650000, stock: 18 },
+  { name: 'Coffee Beans 1kg', price: 220000, stock: 40 },
+  { name: 'Mechanical Keyboard', price: 1800000, stock: 12 }
+]
+
+//3. Tampilkan customer yang tinggal di kota “Jakarta”
+db.customers.find({"address.city": "Jakarta"}, {_id: 0});
+
+[
+  {
+    name: 'Alice Johnson',
+    email: 'alice@gmail.com',
+    address: { city: 'Jakarta', zip: '12345' },
+    phones: [ '081234567890', '081298765432' ]
+  },
+  {
+    name: 'Charlie Brown',
+    email: 'charlie@yahoo.com',
+    address: { city: 'Jakarta', zip: '12560' },
+    phones: [ '083344556677', '083355577799' ]
+  }
+]
+
+//4. Cari produk dengan harga lebih dari 5 juta dan kategori “Electronics”.
+db.products.find({
+  $and: [
+    {price : {$gt: 5000000}},
+    {category: "Electronics"}
+  ]
+}, {_id: 0});
+
+[
+  {
+    name: 'Laptop Pro 14',
+    category: 'Electronics',
+    price: 15000000,
+    stock: 10,
+    tags: [ 'tech', 'computer', 'device' ]
+  },
+  {
+    name: 'Smartphone X',
+    category: 'Electronics',
+    price: 7000000,
+    stock: 20,
+    tags: [ 'tech', 'mobile' ]
+  }
+]
+
+//5. Cari seluruh customer yang memiliki phone number lebih dari satu.
+db.customers.find({"phones.1": {$exists: true}}, {_id: 0}); //cara 1
+
+db.customers.find({$expr: {$gt: [{$size: "$phones"}, 1]}}, {_id: 0}); //cara 2
+
+[
+  {
+    name: 'Alice Johnson',
+    email: 'alice@gmail.com',
+    address: { city: 'Jakarta', zip: '12345' },
+    phones: [ '081234567890', '081298765432' ]
+  },
+  {
+    name: 'Charlie Brown',
+    email: 'charlie@yahoo.com',
+    address: { city: 'Jakarta', zip: '12560' },
+    phones: [ '083344556677', '083355577799' ]
+  },
+  {
+    name: 'Evan Thomas',
+    email: 'evan@company.co.id',
+    address: { city: 'Bandung', zip: '40211' },
+    phones: [ '085566778899', '085500112233', '085512341234' ]
+  }
+]
+
+//6.Cari produk yang namanya mengandung kata “lap” (case insensitive)
+db.products.find({name: {$regex: "lap", $options: "i"}}) //cara 1 make regex
+
+db.products.find({name: /lap/i}) //cara 2 make literal
+//notes: "i" == case insensitive /^lap/ (berawalan) /lap$/ (berakhiran)
+
+[
+  {
+    _id: ObjectId('6b123d2e4837f2874aadf02c'),
+    name: 'Laptop Pro 14',
+    category: 'Electronics',
+    price: 15000000,
+    stock: 10,
+    tags: [ 'tech', 'computer', 'device' ]
+  }
+]
+
+//7. Cari semua produk yang category-nya termasuk salah satu dari: ["Electronics", "Fashion"].
+/*db.products.find({
+  $or: [
+    {category: "Electronics"},
+    {category: "Fashion"}
+  ]
+}, {_id: 0})*/
+
+db.products.find({
+  category: { $in: ["Electronics", "Fashion"]}
+}, { _id: 0 })
+
+[
+  {
+    name: 'Laptop Pro 14',
+    category: 'Electronics',
+    price: 15000000,
+    stock: 10,
+    tags: [ 'tech', 'computer', 'device' ]
+  },
+  {
+    name: 'Smartphone X',
+    category: 'Electronics',
+    price: 7000000,
+    stock: 20,
+    tags: [ 'tech', 'mobile' ]
+  },
+  {
+    name: 'Tablet Air',
+    category: 'Electronics',
+    price: 4500000,
+    stock: 15,
+    tags: [ 'tech', 'tablet' ]
+  },
+  {
+    name: 'Wireless Headset',
+    category: 'Electronics',
+    price: 1200000,
+    stock: 30,
+    tags: [ 'audio', 'device' ]
+  },
+  {
+    name: 'Running Shoes',
+    category: 'Fashion',
+    price: 900000,
+    stock: 25,
+    tags: [ 'sport', 'fashion' ]
+  },
+  {
+    name: 'Jacket Windbreaker',
+    category: 'Fashion',
+    price: 650000,
+    stock: 18,
+    tags: [ 'outerwear', 'fashion' ]
+  },
+  {
+    name: 'Mechanical Keyboard',
+    category: 'Electronics',
+    price: 1800000,
+    stock: 12,
+    tags: [ 'tech', 'keyboard' ]
+  }
+]
+
+//8. Cari order yang statusnya bukan “completed”
+db.orders.find({
+  status: {$ne: "completed"}
+}, {_id: 0, order_date: 0, "items.product_id": 0});
+
+[
+  {
+    customer_id: ObjectId('6b123d2d4837f2874aadf028'),
+    items: [ { quantity: 1, price: 7000000 } ],
+    status: 'pending'
+  },
+  {
+    customer_id: ObjectId('6b123d2d4837f2874aadf026'),
+    items: [ { quantity: 2, price: 220000 } ],
+    status: 'cancelled'
+  },
+  {
+    customer_id: ObjectId('6b123d2d4837f2874aadf02a'),
+    items: [ { quantity: 2, price: 7000000 } ],
+    status: 'pending'
+  }
+]
+
+//9. Cari produk dengan harga antara 2–10 juta
+db.products.find({
+  price: { $gte: 2000000, $lte: 10000000 }
+}, { _id: 0 })
+
+[
+  {
+    name: 'Smartphone X',
+    category: 'Electronics',
+    price: 7000000,
+    stock: 20,
+    tags: [ 'tech', 'mobile' ]
+  },
+  {
+    name: 'Tablet Air',
+    category: 'Electronics',
+    price: 4500000,
+    stock: 15,
+    tags: [ 'tech', 'tablet' ]
+  }
+]
+
+//10. Cari customer yang email-nya menggunakan domain Gmail ($regex)
+db.customers.find({
+  email: {$regex: "gmail\\.com$", $options:"i"}
+}, {_id: 0})
+
+[
+  {
+    name: 'Alice Johnson',
+    email: 'alice@gmail.com',
+    address: { city: 'Jakarta', zip: '12345' },
+    phones: [ '081234567890', '081298765432' ]
+  },
+  {
+    name: 'Diana Evans',
+    email: 'diana@gmail.com',
+    address: { city: 'Surabaya', zip: '60231' },
+    phones: [ '084455667788' ]
+  },
+  {
+    name: 'Farah Rahma',
+    email: 'farah.rahma@gmail.com',
+    address: { city: 'Yogyakarta', zip: '55123' },
+    phones: [ '086677889900' ]
+  }
+]
+
+[
+  {
+    name: 'Bob Smith',
+    email: 'bob@outlook.com',
+    address: { city: 'Bandung', zip: '40123' },
+    phones: [ '082233445566' ]
+  },
+  {
+    name: 'Evan Thomas',
+    email: 'evan@company.co.id',
+    address: { city: 'Bandung', zip: '40211' },
+    phones: [ '085566778899', '085500112233', '085512341234' ]
+  }
+]
+
+//11. Tampilkan customer yang tinggal di kota “Bandung” dan kode ZIP berawalan “40”.
+db.customers.find({
+  "address.city": "Bandung", "address.zip":/^40/ 
+}, {_id: 0})
+
+[
+  {
+    name: 'Bob Smith',
+    email: 'bob@outlook.com',
+    address: { city: 'Bandung', zip: '40123' },
+    phones: [ '082233445566' ]
+  },
+  {
+    name: 'Evan Thomas',
+    email: 'evan@company.co.id',
+    address: { city: 'Bandung', zip: '40211' },
+    phones: [ '085566778899', '085500112233', '085512341234' ]
+  }
+]
+
+//12. Cari produk yang memiliki tag “tech
+db.products.find({
+  tags : "tech"
+})
+
+[
+  {
+    _id: ObjectId('6b123d2e4837f2874aadf02c'),
+    name: 'Laptop Pro 14',
+    category: 'Electronics',
+    price: 15000000,
+    stock: 10,
+    tags: [ 'tech', 'computer', 'device' ]
+  },
+  {
+    _id: ObjectId('6b123d2e4837f2874aadf02d'),
+    name: 'Smartphone X',
+    category: 'Electronics',
+    price: 7000000,
+    stock: 20,
+    tags: [ 'tech', 'mobile' ]
+  },
+  {
+    _id: ObjectId('6b123d2e4837f2874aadf02e'),
+    name: 'Tablet Air',
+    category: 'Electronics',
+    price: 4500000,
+    stock: 15,
+    tags: [ 'tech', 'tablet' ]
+  },
+  {
+    _id: ObjectId('6b123d2e4837f2874aadf033'),
+    name: 'Mechanical Keyboard',
+    category: 'Electronics',
+    price: 1800000,
+    stock: 12,
+    tags: [ 'tech', 'keyboard' ]
+  }
+]
+
+//13.Cari order yang memiliki item dengan quantity > 2. (Hint: $elemMatch)
+db.orders.find({
+  items: {$elemMatch: {quantity: {$gt: 2}}}
+}, {_id: 0})
+
+[
+  {
+    customer_id: ObjectId('6b123d2d4837f2874aadf027'),
+    order_date: ISODate('2024-02-05T08:10:00.000Z'),
+    items: [
+      {
+        product_id: ObjectId('6b123d2e4837f2874aadf032'),
+        quantity: 5,
+        price: 220000
+      },
+      {
+        product_id: ObjectId('6b123d2e4837f2874aadf030'),
+        quantity: 1,
+        price: 900000
+      }
+    ],
+    status: 'completed'
+  },
+  {
+    customer_id: ObjectId('6b123d2d4837f2874aadf02a'),
+    order_date: ISODate('2024-05-18T12:25:00.000Z'),
+    items: [
+      {
+        product_id: ObjectId('6b123d2e4837f2874aadf030'),
+        quantity: 3,
+        price: 900000
+      },
+      {
+        product_id: ObjectId('6b123d2e4837f2874aadf031'),
+        quantity: 1,
+        price: 650000
+      }
+    ],
+    status: 'completed'
+  },
+  {
+    customer_id: ObjectId('6b123d2d4837f2874aadf028'),
+    order_date: ISODate('2024-10-03T18:40:00.000Z'),
+    items: [
+      {
+        product_id: ObjectId('6b123d2e4837f2874aadf02e'),
+        quantity: 3,
+        price: 4500000
+      },
+      {
+        product_id: ObjectId('6b123d2e4837f2874aadf032'),
+        quantity: 10,
+        price: 220000
+      }
+    ],
+    status: 'completed'
+  }
+]
+
+//14. Buat index pada field email di collection customers
+db.customers.createIndex({email: 1}, {unique: true})
+
+email_1
+
+
+//15. ampilkan seluruh index yang ada pada collection tersebu
+db.customers.getIndexes()
+
+[
+  { v: 2, key: { _id: 1 }, name: '_id_' },
+  { v: 2, key: { email: 1 }, name: 'email_1', unique: true }
+]
+
+//16. Jelaskan apa perubahan yang terjadi ketika query menggunakan email sebelum dan sesudah index gunakan .explain() untuk membandingkan. (Write short answer)
+db.customers.dropIndex("email_1")// belum ada indexing
+
+db.customers.find({ email: "alice@gmail.com" }).explain("executionStats")
+
+db.customers.createIndex({email: 1}, {unique: true})// bikin indexing
+
+db.customers.find({ email: "alice@gmail.com" }).explain("executionStats")
+
+/*Short answer:
+  Sebelum dibuat index, mongodb menggunakan COLLSCAn yang harus memeriksa seluruh 6 document dalam collection untuk menemukan 1 data yang cocok.
+  Setelah bikin index, mongodb menggunakan EXPRESS_IXSCAN yaitu index scan jadi langsung lompat melalui B-Tree dan hanya membuka 1 document yang sesuai,
+  jadi pencarian lebih efisien */
+
+
+//17. Hitung total jumlah order yang dilakukan setiap customer
+db.customers.aggregate([
+  {
+    $lookup: {
+      from: "orders",
+      localField: "_id",
+      foreignField: "customer_id",
+      as: "list_orders"
+    }
+  },
+
+  {
+    $project: {
+      _id: 0, name: 1, total_orders: {$size: "$list_orders"}
+    }
+  }
+])
+
+[
+  { name: 'Alice Johnson', total_orders: 2 },
+  { name: 'Bob Smith', total_orders: 2 },
+  { name: 'Charlie Brown', total_orders: 2 },
+  { name: 'Diana Evans', total_orders: 1 },
+  { name: 'Evan Thomas', total_orders: 2 },
+  { name: 'Farah Rahma', total_orders: 1 }
+]
+
+//18. Hitung total revenue (omset) dari semua order
+db.orders.aggregate([
+  {
+    $unwind: "$items"
+  },
+  {
+    $group: {
+      _id: null,
+      total_revenue: {
+        $sum: { $multiply: ["$items.price", "$items.quantity"] }
+      }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      total_revenue: 1
+    }
+  }
+])
+
+[ { total_revenue: 90490000 } ]
+
+//19. Hitung total item terjual per category produk. (JOIN via $lookup required
+db.orders.aggregate([
+  {
+    $unwind: "$items"
+  },
+  {
+    $lookup: {
+      from: "products",
+      localField: "items.product_id",
+      foreignField: "_id",
+      as: "product_info"
+    }
+  },
+  {
+    $unwind: "$product_info"
+  },
+  {
+    $group: {
+      _id: "$product_info.category",
+      total_sold: { $sum: "$items.quantity" }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      category: "$_id",
+      total_sold: "$total_sold"
+    }
+  }
+])
+
+[
+  { category: 'Fashion', total_sold: 7 },
+  { category: 'Electronics', total_sold: 15 },
+  { category: 'Groceries', total_sold: 17 }
+]
+
+//20. Tampilkan 3 produk dengan penjualan tertinggi (best-selling products)
+db.orders.aggregate([
+  {
+    $unwind: "$items"
+  },
+
+  {
+    $lookup: {
+      from: "products",
+      localField: "items.product_id",
+      foreignField: "_id",
+      as: "product_info"
+    }
+  },
+
+  {
+    $unwind: "$product_info"
+  },
+
+  {
+    $group: {
+      _id: "$product_info.name",
+      total_sold: {$sum: "$items.quantity"}
+    }
+  },
+
+  {
+    $sort: {total_sold: -1}
+  },
+
+  {
+    $limit: 3
+  },
+
+  {
+    $project: {
+      _id: 0,
+      product_name: "$_id",
+      total_sold: "$total_sold"
+    }
+  }
+])
+
+[
+  { product_name: 'Coffee Beans 1kg', total_sold: 17 },
+  { product_name: 'Running Shoes', total_sold: 6 },
+  { product_name: 'Tablet Air', total_sold: 5 }
+]
+
+//21.Buat pipeline untuk menunjukkan total revenue per bulan di tahun 2024 dalam format:
+//{ month: "Oct", total_revenue: 125000000 }
+db.orders.aggregate([
+  {
+    $match: {
+      order_date: {
+        $gte: ISODate("2024-01-01T00:00:00Z"),
+        $lt: ISODate("2025-01-01T00:00:00Z")
+      }
+    }
+  },
+  {
+    $unwind: "$items"
+  },
+  {
+    $group: {
+      _id: { $month: "$order_date" },
+      month: {
+        $first: {
+          $dateToString: { format: "%b", date: "$order_date" }
+        }
+      },
+      total_revenue: {
+        $sum: { $multiply: ["$items.price", "$items.quantity"] }
+      }
+    }
+  },
+  {
+    $sort: { _id: 1 }
+  },
+  {
+    $project: {
+      _id: 0,
+      month: "$month",
+      total_revenue: "$total_revenue"
+    }
+  }
+])
+
+[
+  { month: 'Jan', total_revenue: 17400000 },
+  { month: 'Feb', total_revenue: 2000000 },
+  { month: 'Mar', total_revenue: 7000000 },
+  { month: 'Apr', total_revenue: 10800000 },
+  { month: 'May', total_revenue: 3350000 },
+  { month: 'Jun', total_revenue: 440000 },
+  { month: 'Aug', total_revenue: 3000000 },
+  { month: 'Oct', total_revenue: 15700000 },
+  { month: 'Nov', total_revenue: 14000000 },
+  { month: 'Dec', total_revenue: 16800000 }
+]
+

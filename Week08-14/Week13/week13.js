@@ -287,7 +287,7 @@ db.customers.find({$expr: {$gt: [{$size: "$phones"}, 1]}}, {_id: 0}); //cara 2
 db.products.find({name: {$regex: "lap", $options: "i"}}) //cara 1 make regex
 
 db.products.find({name: /lap/i}) //cara 2 make literal
-//notes: "i" == case insensitive /^lap/ (berawalan) /lap$/ (berakhiran
+//notes: "i" == case insensitive /^lap/ (berawalan) /lap$/ (berakhiran)
 
 //7. Cari semua produk yang category-nya termasuk salah satu dari: ["Electronics", "Fashion"].
 /*db.products.find({
